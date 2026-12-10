@@ -660,3 +660,14 @@ body.light-theme .contact-form input,
 body.light-theme .contact-form textarea {
     color: var(--text-color);
 }
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
