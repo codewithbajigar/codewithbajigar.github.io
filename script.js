@@ -1,145 +1,235 @@
-
+// Elements
 const menuBtn = document.getElementById("menu-btn");
 const navbar = document.getElementById("navbar");
 const navLinks = document.querySelectorAll(".navbar a");
+const themeBtn = document.getElementById("theme-btn");
+const typingText = document.getElementById("typing-text");
 
-// Mobile menu
-menuBtn.addEventListener("click", () => {
-    navbar.classList.toggle("show");
+// Mobile navigation
+function closeMenu() {
+    if (!navbar || !menuBtn) return;
+
+    navbar.classList.remove("show");
+    menuBtn.setAttribute("aria-expanded", "false");
 
     const icon = menuBtn.querySelector("i");
-    icon.classList.toggle("fa-bars");
-    icon.classList.toggle("fa-xmark");
-});
 
-// Close menu after clicking a link
-navLinks.forEach(link => {
-    link.addEventListener("click", () => {
-        navbar.classList.remove("show");
+    if (icon) {
+        icon.classList.remove("fa-xmark");
+        icon.classList.add("fa-bars");
+    }
+}
 
-        menuBtn.querySelector("i").classList.remove("fa-xmark");
-        menuBtn.querySelector("i").classList.add("fa-bars");
-    });
-});
+if (menuBtn && navbar) {
+    menuBtn.setAttribute("aria-controls", "navbar");
+    menuBtn.setAttribute("aria-expanded", "false");
 
-// Active navigation link while scrolling
-window.addEventListener("scroll", () => {
-    let currentSection = "";
+    menuBtn.addEventListener("click", () => {
+        const isOpen = navbar.classList.toggle("show");
 
-    document.querySelectorAll("section[id]").forEach(section => {
-        const sectionTop = section.offsetTop - 150;
+        menuBtn.setAttribute("aria-expanded", String(isOpen));
 
-        if (window.scrollY >= sectionTop) {
-            currentSection = section.getAttribute("id");
+        const icon = menuBtn.querySelector("i");
+
+        if (icon) {
+            icon.classList.toggle("fa-bars", !isOpen);
+            icon.classList.toggle("fa-xmark", isOpen);
         }
     });
 
     navLinks.forEach(link => {
-        link.classList.remove("active");
+        link.addEventListener("click", closeMenu);
+    });
 
-        if (link.getAttribute("href") === `#${currentSection}`) {
-            link.classList.add("active");
+    document.addEventListener("click", event => {
+        if (
+            navbar.classList.contains("show") &&
+            !navbar.contains(event.target) &&
+            !menuBtn.contains(event.target)
+        ) {
+            closeMenu();
         }
     });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            closeMenu();
+        }
+    });
+}
+
+// Highlight the navigation link for the visible section
+const pageSections = document.querySelectorAll("section[id]");
+
+function updateActiveLink() {
+    let currentSection = "";
+
+    pageSections.forEach(section => {
+        const sectionTop = section.getBoundingClientRect().top;
+
+        if (sectionTop <= 160) {
+            currentSection = section.id;
+        }
+    });
+
+    navLinks.forEach(link => {
+        const isActive =
+            link.getAttribute("href") === `#${currentSection}`;
+
+        link.classList.toggle("active", isActive);
+    });
+}
+
+window.addEventListener("scroll", updateActiveLink, {
+    passive: true
 });
+
+window.addEventListener("load", updateActiveLink);
 
 // Dynamic copyright year
-document.getElementById("year").textContent = new Date().getFullYear();
+const yearElement = document.getElementById("year");
+
+if (yearElement) {
+    yearElement.textContent = new Date().getFullYear();
+}
 
 // Contact form: open the user's email application
-document.getElementById("contact-form").addEventListener("submit", function (event) {
-    event.preventDefault();
+const contactForm = document.getElementById("contact-form");
 
-    const name = document.getElementById("name").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const subject = document.getElementById("subject").value.trim();
-    const message = document.getElementById("message").value.trim();
+if (contactForm) {
+    contactForm.addEventListener("submit", event => {
+        event.preventDefault();
 
-    const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+        const name =
+            document.getElementById("name")?.value.trim() || "";
 
-    const mailtoLink = `mailto:codewithbajigar@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        const email =
+            document.getElementById("email")?.value.trim() || "";
 
-    window.location.href = mailtoLink;
-});
-// Scroll Reveal
+        const subject =
+            document.getElementById("subject")?.value.trim() || "";
+
+        const message =
+            document.getElementById("message")?.value.trim() || "";
+
+        const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+
+        const mailtoLink =
+            `mailto:codewithbajigar@gmail.com?subject=${encodeURIComponent(subject)}` +
+            `&body=${encodeURIComponent(body)}`;
+
+        window.location.href = mailtoLink;
+    });
+}
+
+// Scroll reveal
 const revealElements = document.querySelectorAll(
     ".section, .home-content, .home-image"
 );
 
-function revealOnScroll() {
-    revealElements.forEach(element => {
-        const position = element.getBoundingClientRect().top;
-        const screenHeight = window.innerHeight;
-
-        if (position < screenHeight - 100) {
-            element.classList.add("active");
+if ("IntersectionObserver" in window) {
+    const revealObserver = new IntersectionObserver(
+        (entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("active");
+                    observer.unobserve(entry.target);
+                }
+            });
+        },
+        {
+            threshold: 0.08,
+            rootMargin: "0px 0px -35px 0px"
         }
+    );
+
+    revealElements.forEach(element => {
+        element.classList.add("reveal");
+        revealObserver.observe(element);
+    });
+} else {
+    revealElements.forEach(element => {
+        element.classList.add("active");
     });
 }
 
-revealElements.forEach(element => {
-    element.classList.add("reveal");
-});
+// Typing animation
+if (typingText) {
+    const roles = [
+        "Java Developer",
+        "Full Stack Developer",
+        "Web Developer",
+        "BCA Student"
+    ];
 
-window.addEventListener("scroll", revealOnScroll);
-revealOnScroll();
-// Typing Animation
-const roles = [
-    "Java Developer",
-    "Full Stack Developer",
-    "Web Developer",
-    "BCA Student"
-];
+    let roleIndex = 0;
+    let charIndex = 0;
+    let deleting = false;
 
-const typingText = document.getElementById("typing-text");
+    function typeEffect() {
+        const currentRole = roles[roleIndex];
 
-let roleIndex = 0;
-let charIndex = 0;
-let deleting = false;
+        if (deleting) {
+            charIndex--;
+            typingText.textContent =
+                currentRole.substring(0, charIndex);
+        } else {
+            charIndex++;
+            typingText.textContent =
+                currentRole.substring(0, charIndex);
+        }
 
-function typeEffect() {
-    const currentRole = roles[roleIndex];
+        if (!deleting && charIndex === currentRole.length) {
+            deleting = true;
+            setTimeout(typeEffect, 1200);
+            return;
+        }
 
-    if (deleting) {
-        typingText.textContent = currentRole.substring(0, charIndex--);
-    } else {
-        typingText.textContent = currentRole.substring(0, charIndex++);
+        if (deleting && charIndex === 0) {
+            deleting = false;
+            roleIndex = (roleIndex + 1) % roles.length;
+        }
+
+        setTimeout(typeEffect, deleting ? 55 : 95);
     }
 
-    if (!deleting && charIndex === currentRole.length + 1) {
-        deleting = true;
-        setTimeout(typeEffect, 1200);
-        return;
-    }
-
-    if (deleting && charIndex === 0) {
-        deleting = false;
-        roleIndex = (roleIndex + 1) % roles.length;
-    }
-
-    setTimeout(typeEffect, deleting ? 60 : 100);
+    typeEffect();
 }
 
-typeEffect();
+// Dark / light theme
+if (themeBtn) {
+    const themeIcon = themeBtn.querySelector("i");
 
-// Dark / Light Theme
-const themeBtn = document.getElementById("theme-btn");
-const themeIcon = themeBtn.querySelector("i");
+    function applyTheme(theme) {
+        const isLight = theme === "light";
 
-themeBtn.addEventListener("click", () => {
-    document.body.classList.toggle("light-theme");
+        document.body.classList.toggle("light-theme", isLight);
 
-    const isLight = document.body.classList.contains("light-theme");
+        if (themeIcon) {
+            themeIcon.className = isLight
+                ? "fas fa-sun"
+                : "fas fa-moon";
+        }
 
-    themeIcon.className = isLight
-        ? "fas fa-sun"
-        : "fas fa-moon";
+        themeBtn.setAttribute(
+            "aria-label",
+            isLight
+                ? "Switch to dark theme"
+                : "Switch to light theme"
+        );
+    }
 
-    localStorage.setItem("theme", isLight ? "light" : "dark");
-});
+    const savedTheme = localStorage.getItem("theme");
 
-// Remember selected theme
-if (localStorage.getItem("theme") === "light") {
-    document.body.classList.add("light-theme");
-    themeIcon.className = "fas fa-sun";
+    applyTheme(savedTheme === "light" ? "light" : "dark");
+
+    themeBtn.addEventListener("click", () => {
+        const isCurrentlyLight =
+            document.body.classList.contains("light-theme");
+
+        const nextTheme = isCurrentlyLight ? "dark" : "light";
+
+        applyTheme(nextTheme);
+        localStorage.setItem("theme", nextTheme);
+    });
 }
